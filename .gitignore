@@ -1,32 +1,5 @@
-# Python
-__pycache__/
-*.py[cod]
-*.pyo
-*.pyd
-.Python
-venv/
-.venv/
-env/
-ENV/
-
-# Local IDE / workspace files
-*.code-workspace
-*.lnk
-.agents/
-
-# Runtime face recognition state and private data
-data/
+# Do not publish captured face images or temporary face samples.
 temp/
-model/
-config/*.txt
-
-# Logs and local environment files
-*.log
-.env
-.env.*
-
-# OS files
-Thumbs.db
-Desktop.ini
-.DS_Store
+data/*
+!data/.gitkeep
 
