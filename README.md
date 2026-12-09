@@ -9,6 +9,17 @@ The system has two parts:
 
 No personal names, school names, or private report metadata are required to understand or run this project, so they are intentionally omitted from this README.
 
+## Security notice
+
+This is a student project kept for reference. It is not safe to deploy on a real network or to use with real residents' faces as it stands:
+
+- The PHP pages and `sqls.py` build SQL queries by inserting user input into the query string, so they are open to SQL injection.
+- Passwords are stored in plain text, and the setup creates a default `admin` / `admin` account.
+- The database connection uses `root` with an empty password.
+- `reserve/res_upload.php` writes uploaded data to disk without checking it.
+
+The repository ships with no trained model and no face data. `model/` and `data/` start empty; the desktop app creates `model/model.yml` when you capture samples and train. Trained models and face images are biometric data: keep them out of version control (`.gitignore` already excludes them).
+
 ## Features
 
 - Real-time camera capture and display.
@@ -42,7 +53,7 @@ No personal names, school names, or private report metadata are required to unde
 |-- sqls.py                 # MySQL helper functions used by the Python app
 |-- *.ui                    # Qt Designer UI files
 |-- haarcascades/           # OpenCV Haar Cascade classifiers
-|-- model/                  # Trained LBPH face model
+|-- model/                  # LBPH face model, created by training (not committed)
 |-- data/                   # Captured face images and unknown snapshots
 |-- config/                 # Face ID and user mapping files
 |-- icon/                   # UI icons and alert audio
