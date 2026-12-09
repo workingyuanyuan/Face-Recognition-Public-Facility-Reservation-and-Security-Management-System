@@ -3,3 +3,15 @@ temp/
 data/*
 !data/.gitkeep
 
+
+# Trained face models are biometric data built from real faces: never commit them.
+model/*
+!model/.gitkeep
+
+# Local environments, caches and Windows shortcuts.
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.lnk
+reserve/uploads/
