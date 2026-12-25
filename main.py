@@ -120,12 +120,7 @@ class MWindow():
 
     def close1(self): #系統自動判斷
         if self.running == True:
-            if self.cam1.camnum in self.cameraList:
-                self.cameraList.remove(self.cam1.camnum)
-            self.cam1.close()
-            print('close')
-            self.running = False
-            self.mui.display1.setPixmap(QPixmap('./icon/close.png')) #讀取icon資料夾下黑畫面圖片
+            self.close()
         else:
             QMessageBox.about(self.mui, 'Error', 'Window was not open')
 
