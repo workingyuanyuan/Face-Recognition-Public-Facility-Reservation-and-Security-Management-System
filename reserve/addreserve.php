@@ -46,11 +46,7 @@
 		
 		$sql = "INSERT INTO reserve ( name, place, start, end)
 			VALUES ('".$username."', '".$place."', '".$stdatetime."', '".$eddatetime."')";
-		if (mysqli_query($link, $sql)) {
-			header("location: reserve.php");
-			exit();
-		} else {
-			header("location: reserve.php");
-			exit();
-		}
+		mysqli_query($link, $sql);
+		header("location: reserve.php");
+		exit();
 }
