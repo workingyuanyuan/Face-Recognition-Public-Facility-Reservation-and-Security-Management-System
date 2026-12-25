@@ -94,21 +94,9 @@ $userReservationsResult = mysqli_query($link, $userReservationsSql);
             border: none;
             border-radius: 5px;
         }
-
-        .success-message {
-            position: absolute;
-            top: 10px;
-            left: 10px;
-            background-color: green;
-            color: white;
-            padding: 10px;
-            border-radius: 5px;
-            display: none;
-        }
     </style>
 </head>
 <body>
-    <div class="success-message" id="successMessage">預約成功！</div>
     <center>
         <div style="display: flex;">
             <a href="contact.php"><button style="margin-right: 10px; font-size: 19px; padding: 5px 10px;font-weight: bold;">聯絡</button></a>
@@ -125,8 +113,6 @@ $userReservationsResult = mysqli_query($link, $userReservationsSql);
                     <th>結束時間</th>
                 </tr>
                 <form method="POST" action="addreserve.php">
-                    <input type="hidden" name="id" value="<?php echo $id; ?>">
-                    <input type="hidden" name="username" value="<?php echo $username; ?>">
                     <tr>
                         <td>
                             <select name="place">
@@ -140,7 +126,7 @@ $userReservationsResult = mysqli_query($link, $userReservationsSql);
                         <td><input type="date" name="date"></td>
                         <td><input type="time" name="sttime" value="<?php echo date('H:i'); ?>"></td>
                         <td><input type="time" name="edtime"></td>
-                        <td><input type="submit" value="送出" onclick="showSuccessMessage()"></td>
+                        <td><input type="submit" value="送出"></td>
                     </tr>
                 </form>
             </table>
@@ -172,6 +158,3 @@ $userReservationsResult = mysqli_query($link, $userReservationsSql);
             </table>
         </div>
     </center>
-
-    <script>
-        function showSuccess

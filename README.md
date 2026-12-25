@@ -16,7 +16,6 @@ This is a student project kept for reference. It is not safe to deploy on a real
 - The PHP pages and `sqls.py` build SQL queries by inserting user input into the query string, so they are open to SQL injection.
 - Passwords are stored in plain text, and the setup creates a default `admin` / `admin` account.
 - The database connection uses `root` with an empty password.
-- `reserve/res_upload.php` writes uploaded data to disk without checking it.
 
 The repository ships with no trained model and no face data. `model/` and `data/` start empty; the desktop app creates `model/model.yml` when you capture samples and train. Trained models and face images are biometric data: keep them out of version control (`.gitignore` already excludes them).
 
@@ -56,7 +55,7 @@ The repository ships with no trained model and no face data. `model/` and `data/
 |-- model/                  # LBPH face model, created by training (not committed)
 |-- data/                   # Captured face images and unknown snapshots
 |-- config/                 # Face ID and user mapping files
-|-- icon/                   # UI icons and alert audio
+|-- icon/                   # UI icons
 `-- reserve/                # PHP reservation and login pages
 ```
 

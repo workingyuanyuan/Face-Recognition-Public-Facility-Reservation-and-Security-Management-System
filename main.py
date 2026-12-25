@@ -7,7 +7,7 @@ import sqls
 import winsound
 from PySide2.QtWidgets import QApplication, QMessageBox, QTableWidgetItem, QHeaderView, QLabel
 from PySide2.QtUiTools import QUiLoader
-from PySide2.QtGui import QImage, QPixmap, QIcon
+from PySide2.QtGui import QImage, QPixmap
 from PySide2.QtCore import Qt
 
 key = 0 #紀錄Main.ui的Webcam開啟/關閉狀態
@@ -15,6 +15,25 @@ totalUser = 0 #總住戶人數
 faceSamples = []
 idlists = [] #住戶索引值(id)
 userdic = {} #儲存住戶索引值(id)對應住戶姓名
+
+def face_crops(name): #讀取住戶照片並裁切出人臉
+    crops = []
+    for file in os.listdir('data/' + name):
+        img_np = np.array(Image.open('data/' + name + '/' + file).convert('L'))
+        #日後可替換其他模型、權重(https://github.com/mitre/biqt-face/tree/master/config/haarcascades) *需連其他Code一同修改*
+        detector = cv2.CascadeClassifier('haarcascades/haarcascade_frontalface_alt2.xml')
+        for (x, y, w, h) in detector.detectMultiScale(img_np):
+            crops.append(img_np[y:y + h, x:x + w])
+    return crops
+
+def save_config(): #將idlists、totalUser、userdic寫入config
+    with open('config/idlists.txt', 'w') as f:
+        for i in idlists:
+            f.write(str(i) + '\n')
+    with open('config/totalUser.txt', 'w') as f:
+        f.write(str(totalUser))
+    with open('config/userdic.txt', 'w') as f:
+        f.write(str(userdic))
 
 class MWindow():
 
@@ -40,34 +59,25 @@ class MWindow():
         config_totalUser = f.read()
         totalUser = int(config_totalUser)
         f.close()
-        print('totaluser:', totalUser, type(totalUser))
 
         if os.path.getsize('config/userdic.txt') > 0:
             f = open('config/userdic.txt')
             config_userdic = f.read()
             userdic = ast.literal_eval(config_userdic)
             f.close()
-            print('userdic:', userdic, type(userdic))
         ### Load & Print system data ###
 
         for i in userdic: #Load face data
             if not os.path.isdir('data/' + userdic[i]): #刪除未完成的住戶：照片已刪除，但設定檔仍有紀錄
                 print('系統通知: %s 的照片資料夾不存在，請在刪除人臉視窗再刪除一次以完成刪除。' % userdic[i])
             else:
-                for ii in os.listdir('data' + '/' + userdic[i]):
-                    img = Image.open('data/' + userdic[i] + '/' + ii).convert('L')
-                    img_np = np.array(img)
-                    #日後可替換其他模型、權重(https://github.com/mitre/biqt-face/tree/master/config/haarcascades) *需連其他Code一同修改*
-                    detectorofInit = cv2.CascadeClassifier('haarcascades/haarcascade_frontalface_alt2.xml')
-                    facesofInit = detectorofInit.detectMultiScale(img_np)
-                    for (x, y, w, h) in facesofInit:
-                        faceSamples.append(img_np[y:y + h, x:x + w])
-                        idlists.append(i) #與faceSamples置於相同迴圈中 確保兩個List長度匹配
-        print('idlists:', idlists, type(idlists))
+                crops = face_crops(userdic[i])
+                faceSamples.extend(crops)
+                idlists.extend([i] * len(crops)) #與faceSamples長度匹配
         #Face recognition data initialization#
 
         #映射Webcam到Display_Window
-        self.start1(0, "Meeting Room", 0)#(camnum, nameandplace, displaymode)  #Default Webcam
+        self.start1(0, "Meeting Room")#(camnum, nameandplace)  #Default Webcam
 
     def train(self):
         self.trainwin = TrainWindow()
@@ -87,26 +97,12 @@ class MWindow():
         self.userlistwin.ui.show() #inquiry userlist
 
     def start(self): #Open Webcam1 Button
-        if self.running == True:
-            QMessageBox.about(self.mui, 'Error', 'The Webcam is in use!')
-        else:
-            #self.cam1 = Camera(0, self.mui.display1) #PC_webcam 
-            #threading.Thread(target=self.cam1.display).start()
-            self.start1(0, "Meeting Room", 0) #Open Webcam1 Button (PC webcam)
-            if self.cam1.cap.isOpened():
-                self.running = True
+        self.start1(0, "Meeting Room") #Open Webcam1 Button (PC webcam)
 
     def start2(self): #Open Webcam2 Button
-        if self.running == True:
-            QMessageBox.about(self.mui, 'Error', 'The Webcam is in use!')
-        else:
-            #self.cam1 = Camera(0, self.mui.display1) #PC_webcam 
-            #threading.Thread(target=self.cam1.display).start()
-            self.start1(1, "gym", 0) #Open Webcam2 Button (GoPro)
-            if self.cam1.cap.isOpened():
-                self.running = True
+        self.start1(1, "gym") #Open Webcam2 Button (GoPro)
 
-    def start1(self, camnum, cameraNamePlace, displaymode): #系統初始化、訓練介面的Webcam開啟功能
+    def start1(self, camnum, cameraNamePlace): #系統初始化、訓練介面的Webcam開啟功能
         global key
         if self.running == True:
             QMessageBox.about(self.mui, 'Error', 'The Webcam is in use!')
@@ -116,12 +112,9 @@ class MWindow():
             if camnum == 0:
                 key = 1  #Main.ui.diplay is in use
             self.cam1 = Camera(camnum, self.mui.display1)
-            self.cam1.displayMode = displaymode
             if cameraNamePlace != '':
                 self.cam1.nameAndLocation = cameraNamePlace
-            ###切換人臉辨識、檢測、純攝影機模式###
-            if displaymode == 0:
-                threading.Thread(target=self.cam1.display).start()
+            threading.Thread(target=self.cam1.display).start()
             if self.cam1.cap.isOpened():
                 self.running = True
                 self.cameraList.append(camnum)
@@ -137,12 +130,7 @@ class MWindow():
 
     def close1(self): #系統自動判斷
         if self.running == True:
-            if self.cam1.camnum in self.cameraList:
-                self.cameraList.remove(self.cam1.camnum)
-            self.cam1.close()
-            print('close')
-            self.running = False
-            self.mui.display1.setPixmap(QPixmap('./icon/close.png')) #讀取icon資料夾下黑畫面圖片
+            self.close()
         else:
             QMessageBox.about(self.mui, 'Error', 'Window was not open')
 
@@ -152,7 +140,6 @@ class DelFaceWindow():
         #載入qt介面
         self.ui = QUiLoader().load('DelFace.ui')
         self.ui.buttonBox.accepted.connect(self.ok)
-        self.ui.buttonBox.rejected.connect(self.cancel)
         for i in userdic: #列出所有住戶姓名
             self.ui.comboBox.addItem(userdic[i])
 
@@ -183,27 +170,18 @@ class DelFaceWindow():
         # 排除已刪除人臉後，剩餘所有人臉重訓練一次
         for i in userdic:
             if os.path.isdir('data/' + userdic[i]):
-                for ii in os.listdir('data' + '/' + userdic[i]):
-                    img = Image.open('data/' + userdic[i] + '/' + ii).convert('L')
-                    img_np = np.array(img)
-                    #日後可替換其他模型、權重(https://github.com/mitre/biqt-face/tree/master/config/haarcascades) *需連先前Code一同修改*
-                    detectorofInit = cv2.CascadeClassifier('haarcascades/haarcascade_frontalface_alt2.xml')
-                    facesofInit = detectorofInit.detectMultiScale(img_np)
-                    for (x, y, w, h) in facesofInit:
-                        faceSamples.append(img_np[y:y + h, x:x + w])
-                        idlists.append(i) #與faceSamples置於相同迴圈中 確保兩個List長度匹配
+                crops = face_crops(userdic[i])
+                faceSamples.extend(crops)
+                idlists.extend([i] * len(crops)) #與faceSamples長度匹配
         
         tag1 = False
         remeplace1 = ''
-        rememode1 = ''
         if mainwindow.running == True:
             tag1 = True
             remecamnum1 = mainwindow.cam1.camnum
             remeplace1 = mainwindow.cam1.nameAndLocation
-            rememode1 = mainwindow.cam1.displayMode
             mainwindow.close1()
-            mainwindow.running = False
-            # 釋放視窗、Webcam 設定為閒置狀態並儲存camnum和Webcam_Name、Display_Mode
+            # 釋放視窗、Webcam 設定為閒置狀態並儲存camnum和Webcam_Name
 
         self.recog = cv2.face.LBPHFaceRecognizer_create()
         # Initialize face recognition
@@ -216,27 +194,11 @@ class DelFaceWindow():
         if len(faceSamples) > 0: #有人臉樣本才儲存模型
             yml = 'model' + '/' + 'model' + '.yml'
             self.recog.write(yml)
-        # Save住戶ID
-        f = open('config/idlists.txt', 'w')
-        for i in idlists:
-            f.write(str(i))
-            f.write('\n')
-        f.close()
-        
-        f = open('config/totalUser.txt', 'w')
-        f.write(str(totalUser))
-        f.close()
-        
-        f = open('config/userdic.txt', 'w')
-        f.write(str(userdic))
-        f.close()
+        save_config()
 
         #Restart Webcam
         if tag1 == True:
-            mainwindow.start1(remecamnum1, remeplace1, rememode1)
-
-    def cancel(self):
-        print('Push the cancel button')
+            mainwindow.start1(remecamnum1, remeplace1)
 
 
 class TrainWindow():
@@ -258,13 +220,11 @@ class TrainWindow():
         # Button5用於刪除人臉
 
         self.integratedNamePlace = '' # Record Webcam Name
-        self.integratedDisplaymode = 0 # Record Webcam ID
 
         if key != 0: #Main Webcam開啟狀態
             QMessageBox.about(self.ui, 'Warnning', 'Webcam is being used, system will interrupt the Webcam.')
             if key == 1:
                 self.integratedNamePlace = mainwindow.cam1.nameAndLocation
-                self.integratedDisplaymode = mainwindow.cam1.displayMode
                 mainwindow.close1()
                 key = 1
                 self.TrainWebcam = Camera(0, self.ui.TrainDisplay) #將PC_Webcam顯示在TrainWindow
@@ -292,14 +252,10 @@ class TrainWindow():
         global idlists
 
         print('Button 3 was pressed')
-        # self.face_samples = []
-        # self.lists = []
-        li = []
         newid = max([*userdic, *idlists], default=0) + 1 #刪除住戶後id可能不連續，不能用totalUser+1；也不可沿用訓練資料中仍有的id
         tag1 = False
         remecamnum1 = ''
         remeplace1 = ''
-        rememode1 = ''
 
         if self.ui.lineEdit.text() == '':
             QMessageBox.about(self.ui, 'Error', 'Please input name!')
@@ -313,70 +269,24 @@ class TrainWindow():
                 tag1 = True
                 remecamnum1 = mainwindow.cam1.camnum
                 remeplace1 = mainwindow.cam1.nameAndLocation
-                rememode1 = mainwindow.cam1.displayMode
                 mainwindow.close1()
-                mainwindow.running = False
-                # 釋放視窗、Webcam 設定為閒置狀態並儲存camnum和Webcam_Name、Display_Mode
+                # 釋放視窗、Webcam 設定為閒置狀態並儲存camnum和Webcam_Name
 
             self.recog = cv2.face.LBPHFaceRecognizer_create()
             # Initialize face recognition
-            for i in os.listdir('data/' + self.ui.lineEdit.text()):
-                # For ubuntu 22 Test
-                # img = cv2.imread('data/' + self.ui.lineEdit.text() + '/' + i)
-                img = Image.open('data/' + self.ui.lineEdit.text() + '/' + i).convert('L')
-
-                print('Face image path: ' + 'data/' + self.ui.lineEdit.text() + '/' + i)
-                # id = int(i.split('.')[0])
-                # self.ids.append(id)
-                img_np = np.array(img)
-                #日後可替換其他模型、權重(https://github.com/mitre/biqt-face/tree/master/config/haarcascades) *需連先前Code一同修改*
-                detectorOfTrain = cv2.CascadeClassifier('haarcascades/haarcascade_frontalface_alt2.xml')
-                facesofTrain = detectorOfTrain.detectMultiScale(img_np)
-
-                # li.append(totalUser+1)
-                # print(li)
-
-                for (x, y, w, h) in facesofTrain:
-                    faceSamples.append(img_np[y:y + h, x:x + w])
-                    # 將拍攝下來的圖片加入到List中
-                    li.append(newid)
-                    #與faceSamples置於相同迴圈中 確保兩個List長度匹配
-                    print(li)
-
-            print(len(faceSamples))
-            print(type(faceSamples))
-            print(type(faceSamples[0]))
-            print(type(faceSamples[0][0]))
-            idlists = idlists + li
-            print(idlists)
-
-            # Save idlists
-            f = open('config/idlists.txt', 'w')
-            for i in idlists:
-                f.write(str(i))
-                f.write('\n')
-            f.close()
-
+            crops = face_crops(self.ui.lineEdit.text())
+            faceSamples.extend(crops)
+            idlists = idlists + [newid] * len(crops) #與faceSamples長度匹配
             self.recog.train(faceSamples, np.array(idlists))
             # 先儲存模型，設定檔才不會出現模型中沒有的住戶
             yml = 'model' + '/' + 'model' + '.yml'
             self.recog.write(yml)
 
             totalUser+=1
-            # Save idlists
-
-            f = open('config/totalUser.txt', 'w')
-            f.write(str(totalUser))
-            f.close()
-
             userdic[newid] = self.ui.lineEdit.text()
             # Lable 對應 住戶姓名
 
-            # Save userdic
-            f = open('config/userdic.txt', 'w')
-            f.write(str(userdic))
-            f.close()
-            # Save userdic
+            save_config()
 
             #註冊功能#
             self.sqlofregister = sqls.Fun()
@@ -393,7 +303,7 @@ class TrainWindow():
 
             #Restart Webcam(For Test)
             if tag1 == True:
-                mainwindow.start1(remecamnum1, remeplace1, rememode1)
+                mainwindow.start1(remecamnum1, remeplace1)
 
     #定義Button 2
     def closeQuit(self):
@@ -401,7 +311,7 @@ class TrainWindow():
         self.TrainWebcam.cap.release() #關閉訓練用的Webcam 否則會一直在背景運行
         self.ui.close()
         if key == 1 and mainwindow.running == False:
-            mainwindow.start1(0, self.integratedNamePlace, self.integratedDisplaymode)
+            mainwindow.start1(0, self.integratedNamePlace)
         elif key == 2:
             key = 0
 
@@ -458,7 +368,7 @@ class TrainWindow():
 
                     self.ui.TrainDisplay.setPixmap(QPixmap('./icon/close.png')) #讀取icon資料夾下黑畫面圖片 顯示在TrainWindows
                     if key == 1:
-                        mainwindow.start1(0, self.integratedNamePlace, self.integratedDisplaymode)
+                        mainwindow.start1(0, self.integratedNamePlace)
                     elif key == 2:
                         key = 0
                     print("Release key, 關閉Webcam顯示畫面\n", 'key:', key)
@@ -488,7 +398,6 @@ class ResetWindow():
         self.ui = QUiLoader().load('Reset.ui')
         self.ui.setFixedSize(self.ui.width(), self.ui.height())
         self.ui.buttonBox.accepted.connect(self.yes) #接受
-        self.ui.buttonBox.rejected.connect(self.no) #拒絕
 
     def yes(self):
         global totalUser
@@ -509,37 +418,28 @@ class ResetWindow():
         print('totalUser:', totalUser)
 
         #reset all config
-        f = open('config/idlists.txt', 'w')
-        f.write('')
-        f.close()
-
-        f = open('config/totalUser.txt', 'w')
-        f.write('0')
-        f.close()
-
-        f = open('config/userdic.txt', 'w')
-        f.write('')
-        f.close()
+        save_config()
 
         #reset SQL login table
         sqlofLogin = sqls.Fun()
         sqlofLogin.resetFaceDB()
 
-    def no(self):
-        print('系統通知: Reset operation was not confirmed and reset operation will be cancelled.')
-
 class LogWindow():
+    uiFile = 'Log.ui'
+    table = 'log'
+    timeColumn = 'time'
+    recentRows = 'tableWidgetDisplay'
+    resetTable = 'resetDB'
+
     def __init__(self):
-        self.ui = QUiLoader().load('Log.ui')
+        self.ui = QUiLoader().load(self.uiFile)
         self.ui.setFixedSize(self.ui.width(), self.ui.height())
         self.ui.tableWidget.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.ui.pushButton.clicked.connect(self.inquiryDB)
         self.ui.pushButton2.clicked.connect(self.clearDB)
 
         #當下時間
-        nowdatetime = str(datetime.datetime.now()).split('.')[0]
-        nowdatetime = datetime.datetime.strptime(nowdatetime, '%Y-%m-%d %H:%M:%S')
-        print('Datetime: ',nowdatetime,'Type: ',type(nowdatetime))
+        nowdatetime = datetime.datetime.now().replace(microsecond=0)
         #顯示當下時間
         self.ui.dateTimeEdit1.setDateTime(nowdatetime)
         self.ui.dateTimeEdit2.setDateTime(nowdatetime)
@@ -558,145 +458,52 @@ class LogWindow():
         for i in allplace:
             self.ui.comboBox.addItem(i[0])
 
-        results = self.sqlofLog.tableWidgetDisplay() #最近50筆資料
-        x = 0
-        for i in results:
-            y = 0
-            row_count = self.ui.tableWidget.rowCount()  #return current row
-            self.ui.tableWidget.insertRow(row_count)  #insert last row data
-            for ii in i:
-                self.ui.tableWidget.setItem(x, y, QTableWidgetItem(str(results[x][y])))
-                y += 1
-            x += 1
+        self.fill(getattr(self.sqlofLog, self.recentRows)()) #最近50筆資料
+
+    def fill(self, results):
+        for x, row in enumerate(results):
+            self.ui.tableWidget.insertRow(x)
+            for y, value in enumerate(row):
+                self.ui.tableWidget.setItem(x, y, QTableWidgetItem(str(value)))
 
     ###log功能實現###
     def clearDB(self):
-        self.sqlofLog.resetDB() ##Reset database contents
+        getattr(self.sqlofLog, self.resetTable)() ##Reset database contents
         self.ui.tableWidget.setRowCount(0) #Refresh tableWidget operation
     def inquiryDB(self):
-        print('系統通知: log query button has been pressed')
+        print('系統通知: %s query button has been pressed' % self.table)
         peoplename = self.ui.comboBox2.currentText()
         place = self.ui.comboBox.currentText()
-        starttime = self.ui.dateTimeEdit1.dateTime()
-        starttime = starttime.toString("yyyy-MM-dd hh:mm:ss") #String
-        starttime = datetime.datetime.strptime(starttime,'%Y-%m-%d %H:%M:%S') #convert to datatime format
-        endtime = self.ui.dateTimeEdit2.dateTime()
-        endtime = endtime.toString("yyyy-MM-dd hh:mm:ss") #String
-        endtime = datetime.datetime.strptime(endtime,'%Y-%m-%d %H:%M:%S') #convert to datatime format
+        starttime = self.ui.dateTimeEdit1.dateTime().toPython()
+        endtime = self.ui.dateTimeEdit2.dateTime().toPython()
 
         if peoplename == 'Everyone':
             if place == 'Everywhere':
-                sql = "select * from log where time between '%s' and '%s'" % (starttime, endtime)
+                sql = "select * from %s where %s between '%s' and '%s'" % (self.table, self.timeColumn, starttime, endtime)
             else:
-                sql = "select * from log where place = '%s' and time between '%s' and '%s'" % (place, starttime, endtime)
+                sql = "select * from %s where place = '%s' and %s between '%s' and '%s'" % (self.table, place, self.timeColumn, starttime, endtime)
         else:
             if place == 'Everywhere':
-                sql = "select * from log where name = '%s' and time between '%s' and '%s'" % (peoplename, starttime, endtime)
+                sql = "select * from %s where name = '%s' and %s between '%s' and '%s'" % (self.table, peoplename, self.timeColumn, starttime, endtime)
             else:
-                sql = "select * from log where name = '%s' and place = '%s' and time between '%s' and '%s'" % (peoplename, place, starttime, endtime)
+                sql = "select * from %s where name = '%s' and place = '%s' and %s between '%s' and '%s'" % (self.table, peoplename, place, self.timeColumn, starttime, endtime)
 
         self.sqlofLog.cursor.execute(sql)
-        results = self.sqlofLog.cursor.fetchall()
-        
         self.ui.tableWidget.setRowCount(0) #Refresh tableWidget operation
-        x = 0
-        for i in results:
-            y = 0
-            row_count = self.ui.tableWidget.rowCount()  #return current row
-            self.ui.tableWidget.insertRow(row_count)  #insert last row data
-            for ii in i:
-                self.ui.tableWidget.setItem(x, y, QTableWidgetItem(str(results[x][y])))
-                y += 1
-            x += 1
+        self.fill(self.sqlofLog.cursor.fetchall())
     ###log功能實現###
 
-class ReserveWindow():
-    def __init__(self):
-        self.ui = QUiLoader().load('Reserve.ui')
-        self.ui.setFixedSize(self.ui.width(), self.ui.height())
-        self.ui.tableWidget.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
-        self.ui.pushButton.clicked.connect(self.inquiryReserveDB)
-        self.ui.pushButton2.clicked.connect(self.clearReserveDB)
-
-        #當下時間
-        nowdatetime = str(datetime.datetime.now()).split('.')[0]
-        nowdatetime = datetime.datetime.strptime(nowdatetime, '%Y-%m-%d %H:%M:%S')
-        print('Datetime: ',nowdatetime,'Type: ',type(nowdatetime))
-        #顯示當下時間
-        self.ui.dateTimeEdit1.setDateTime(nowdatetime)
-        self.ui.dateTimeEdit2.setDateTime(nowdatetime)
-
-        #MySQL funcitons
-        self.sqlofLog = sqls.Fun()
-
-        #從資料庫獲取所有住戶姓名
-        allname = self.sqlofLog.getAllname()  
-        #加入到qt姓名框
-        for i in allname:
-            self.ui.comboBox2.addItem(i[0])
-        #從資料庫獲取所有地點
-        allplace = self.sqlofLog.getAllplace() 
-        #加入到qt地點框
-        for i in allplace:
-            self.ui.comboBox.addItem(i[0])
-
-        results = self.sqlofLog.tableWidgetDisplay2() #最近50筆資料
-        x = 0
-        for i in results:
-            y = 0
-            row_count = self.ui.tableWidget.rowCount()  #return current row
-            self.ui.tableWidget.insertRow(row_count)  #insert last row data
-            for ii in i:
-                self.ui.tableWidget.setItem(x, y, QTableWidgetItem(str(results[x][y])))
-                y += 1
-            x += 1    
-
-    ###reserve功能實現###
-    def clearReserveDB(self):
-        self.sqlofLog.resetReserveDB() ##Reset database contents
-        self.ui.tableWidget.setRowCount(0) #Refresh tableWidget operation
-    def inquiryReserveDB(self):
-        print('系統通知: Reserve query button has been pressed')
-        peoplename = self.ui.comboBox2.currentText()
-        place = self.ui.comboBox.currentText()
-        starttime = self.ui.dateTimeEdit1.dateTime()
-        starttime = starttime.toString("yyyy-MM-dd hh:mm:ss") #String
-        starttime = datetime.datetime.strptime(starttime,'%Y-%m-%d %H:%M:%S') #convert to datatime format
-        endtime = self.ui.dateTimeEdit2.dateTime()
-        endtime = endtime.toString("yyyy-MM-dd hh:mm:ss") #String
-        endtime = datetime.datetime.strptime(endtime,'%Y-%m-%d %H:%M:%S') #convert to datatime format
-
-        if peoplename == 'Everyone':
-            if place == 'Everywhere':
-                sql = "select * from reserve where start between '%s' and '%s'" % (starttime, endtime)
-            else:
-                sql = "select * from reserve where place = '%s' and and start between '%s' and '%s'" % (place, starttime, endtime)
-        else:
-            if place == 'Everywhere':
-                sql = "select * from reserve where name = '%s' and start between '%s' and '%s'" % (peoplename, starttime, endtime)
-            else:
-                sql = "select * from reserve where name = '%s' and place = '%s' and start between '%s' and '%s'" % (peoplename, place, starttime, endtime)
-
-        self.sqlofLog.cursor.execute(sql)
-        results = self.sqlofLog.cursor.fetchall()
-        
-        self.ui.tableWidget.setRowCount(0) #Refresh tableWidget operation
-        x = 0
-        for i in results:
-            y = 0
-            row_count = self.ui.tableWidget.rowCount()  #return current row
-            self.ui.tableWidget.insertRow(row_count)  #insert last row data
-            for ii in i:
-                self.ui.tableWidget.setItem(x, y, QTableWidgetItem(str(results[x][y])))
-                y += 1
-            x += 1
-    ###reserve功能實現###
+class ReserveWindow(LogWindow):
+    uiFile = 'Reserve.ui'
+    table = 'reserve'
+    timeColumn = 'start'
+    recentRows = 'tableWidgetDisplay2'
+    resetTable = 'resetReserveDB'
 
 class UserListWindow():
     def __init__(self):
         self.ui = QUiLoader().load('UserList.ui')
         self.ui.setFixedSize(self.ui.width(), self.ui.height())
-        #self.ui.tableWidget.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.ui.label.setText("Total User: %d" % totalUser)
 
         x = 0
@@ -704,11 +511,9 @@ class UserListWindow():
             row_count = self.ui.tableWidget.rowCount()  #return current row
             self.ui.tableWidget.insertRow(row_count)  #insert last row data
             self.ui.tableWidget.setItem(x, 0, QTableWidgetItem(str(userdic[i]))) #住戶姓名
-            #self.ui.tableWidget.setItem(x, 0, QTableWidgetItem(QIcon('./icon/close.png', ''))) #方案一 包含文字內容
 
             picture = QLabel("")
             picture.setPixmap(QPixmap('data/' + userdic[i] + '/' + '1.jpg').scaled(256, 128)) #縮小
-            #picture.setPixmap(QPixmap('./data/User1/1.jpg').scaled(64, 32)) #測試用
             self.ui.tableWidget.setCellWidget(x, 1, picture)
             x += 1
         #resized 避免圖片過小
@@ -721,7 +526,6 @@ class Camera:
 
     def __init__(self, camnum, QTLabel):
         self.nameAndLocation = 'PC_Webcam' #用於紀錄Webcam_name
-        self.displayMode = 0 #用於紀錄Webcam_name display mode
         self.camnum = camnum
         self.QTLabel = QTLabel
         self.cap = cv2.VideoCapture(self.camnum)
@@ -780,8 +584,7 @@ class Camera:
                                     self.mui = QUiLoader().load('Main.ui')
                                     QMessageBox.about(self.mui, 'Warning', '系統檢測到未知人員在%s出沒!' % self.nameAndLocation) #警告視窗
                                     print("系統通知: 檢測到未知人員出沒!")
-                                    nowdatetime = str(datetime.datetime.now()).split('.')[0]
-                                    nowdatetime = datetime.datetime.strptime(nowdatetime, '%Y-%m-%d %H:%M:%S')
+                                    nowdatetime = datetime.datetime.now().replace(microsecond=0)
                                     state = 'Warning'
                                     sqlofDisplay.saveNameTimePic("Unknown", self.nameAndLocation, state, nowdatetime)
                                     WarncountDic = 0 #重置人臉警報進度
@@ -791,7 +594,6 @@ class Camera:
                                     #資料夾名不能含有:字元 故轉換成-
                                     cv2.imwrite('data' + '/' + 'Unknown' + '/' + str(nowdatetime).replace(':', '-') + '.jpg', img)
                                     #於data/Unknown資料夾下儲存圖片 檔名為拍攝當下時間 用於管理員查看
-                                    continue
 
 
                     frameResize = cv2.cvtColor(frameResize,cv2.COLOR_BGR2RGB)
@@ -803,8 +605,7 @@ class Camera:
                     for name,count in facecountDic.items():
                         if count >= faceMaxNum:
                             # 如果超過人臉重複的次數上限
-                            nowdatetime = str(datetime.datetime.now()).split('.')[0]
-                            nowdatetime = datetime.datetime.strptime(nowdatetime, '%Y-%m-%d %H:%M:%S')
+                            nowdatetime = datetime.datetime.now().replace(microsecond=0)
 
                             #預約對比系統
                             reserve = sqlofDisplay.comparison()

@@ -1,9 +1,5 @@
-<html>
-<body>
-<div class="main">
 <?php 
 	session_start();
-	#$name=$_SESSION["name"];
 	$username=$_SESSION['username'];
 	$host='localhost';
 	$dbuser='root';
@@ -50,21 +46,7 @@
 		
 		$sql = "INSERT INTO reserve ( name, place, start, end)
 			VALUES ('".$username."', '".$place."', '".$stdatetime."', '".$eddatetime."')";
-		if (mysqli_query($link, $sql)) {
-			header("location: reserve.php");
-			exit();
-		} else {
-			header("location: reserve.php");
-			exit();
-		}
+		mysqli_query($link, $sql);
+		header("location: reserve.php");
+		exit();
 }
-
-mysqli_close($link);
-
-?>
-
-
-</div>
-</body>
-</html>
-

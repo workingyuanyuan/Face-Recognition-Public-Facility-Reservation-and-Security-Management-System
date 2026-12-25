@@ -18,18 +18,12 @@ class Fun:
         except Exception as e:
             self.db.rollback()
             print('保存住戶姓名、地點、時間失敗')
-            print(e.args)
-            print(str(e))
             print(repr(e))
 
     def resetDB(self):
         print('Reset database and initialize tables')
         sql = "TRUNCATE TABLE log"
         self.cursor.execute(sql)
-        try:
-            self.db.commit()
-        except:
-            self.db.rollback()
 
     #預約比對日誌功能
     def comparison(self):
@@ -43,10 +37,6 @@ class Fun:
         print('Reset database and initialize tables')
         sql = "TRUNCATE TABLE reserve"
         self.cursor.execute(sql)
-        try:
-            self.db.commit()
-        except:
-            self.db.rollback()
 
     def tableWidgetDisplay(self):
         sql = "select * from log order by time desc limit 100"
@@ -105,8 +95,6 @@ class Fun:
         except Exception as e:
             self.db.rollback()
             print('Registration failed.')
-            print(e.args)
-            print(str(e))
             print(repr(e))
 
     def getAllusername(self):
@@ -114,6 +102,3 @@ class Fun:
         self.cursor.execute(sql)
         results = self.cursor.fetchall()
         return results
-
-    def dbclose(self):
-        self.db.close()

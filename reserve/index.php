@@ -1,6 +1,3 @@
-<html>
-        <head>    
-        </head>
         <?php
 // Initialize the session
 session_start();
@@ -11,8 +8,6 @@ if(isset($_SESSION["loggedin"]) && $_SESSION["loggedin"] === true){
     exit;  //記得要跳出來，不然會重複轉址過多次
 }
 ?>
-<!DOCTYPE html>
-<!DOCTYPE html>
 <html>
 <head>
     <style>
@@ -57,24 +52,9 @@ if(isset($_SESSION["loggedin"]) && $_SESSION["loggedin"] === true){
             cursor: pointer;
         }
 
-        .reg-bar {
-            margin-top: 10px;
-        }
-
-        .reg,
-        .forget {
-            text-decoration: none;
-            margin: 0 10px;
-        }
-
         h1 {
             text-align: center;
             color: #fff; /* 修改標題顏色 */
-        }
-
-        h2 {
-            text-align: center;
-            color: #fff; /* 修改副標題顏色 */
         }
     </style>
 </head>
