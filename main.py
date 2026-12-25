@@ -67,7 +67,7 @@ class MWindow():
         #Face recognition data initialization#
 
         #映射Webcam到Display_Window
-        self.start1(0, "Meeting Room", 0)#(camnum, nameandplace, displaymode)  #Default Webcam
+        self.start1(0, "Meeting Room")#(camnum, nameandplace)  #Default Webcam
 
     def train(self):
         self.trainwin = TrainWindow()
@@ -87,12 +87,12 @@ class MWindow():
         self.userlistwin.ui.show() #inquiry userlist
 
     def start(self): #Open Webcam1 Button
-        self.start1(0, "Meeting Room", 0) #Open Webcam1 Button (PC webcam)
+        self.start1(0, "Meeting Room") #Open Webcam1 Button (PC webcam)
 
     def start2(self): #Open Webcam2 Button
-        self.start1(1, "gym", 0) #Open Webcam2 Button (GoPro)
+        self.start1(1, "gym") #Open Webcam2 Button (GoPro)
 
-    def start1(self, camnum, cameraNamePlace, displaymode): #系統初始化、訓練介面的Webcam開啟功能
+    def start1(self, camnum, cameraNamePlace): #系統初始化、訓練介面的Webcam開啟功能
         global key
         if self.running == True:
             QMessageBox.about(self.mui, 'Error', 'The Webcam is in use!')
@@ -102,12 +102,9 @@ class MWindow():
             if camnum == 0:
                 key = 1  #Main.ui.diplay is in use
             self.cam1 = Camera(camnum, self.mui.display1)
-            self.cam1.displayMode = displaymode
             if cameraNamePlace != '':
                 self.cam1.nameAndLocation = cameraNamePlace
-            ###切換人臉辨識、檢測、純攝影機模式###
-            if displaymode == 0:
-                threading.Thread(target=self.cam1.display).start()
+            threading.Thread(target=self.cam1.display).start()
             if self.cam1.cap.isOpened():
                 self.running = True
                 self.cameraList.append(camnum)
@@ -181,15 +178,13 @@ class DelFaceWindow():
         
         tag1 = False
         remeplace1 = ''
-        rememode1 = ''
         if mainwindow.running == True:
             tag1 = True
             remecamnum1 = mainwindow.cam1.camnum
             remeplace1 = mainwindow.cam1.nameAndLocation
-            rememode1 = mainwindow.cam1.displayMode
             mainwindow.close1()
             mainwindow.running = False
-            # 釋放視窗、Webcam 設定為閒置狀態並儲存camnum和Webcam_Name、Display_Mode
+            # 釋放視窗、Webcam 設定為閒置狀態並儲存camnum和Webcam_Name
 
         self.recog = cv2.face.LBPHFaceRecognizer_create()
         # Initialize face recognition
@@ -219,7 +214,7 @@ class DelFaceWindow():
 
         #Restart Webcam
         if tag1 == True:
-            mainwindow.start1(remecamnum1, remeplace1, rememode1)
+            mainwindow.start1(remecamnum1, remeplace1)
 
     def cancel(self):
         print('Push the cancel button')
@@ -244,13 +239,11 @@ class TrainWindow():
         # Button5用於刪除人臉
 
         self.integratedNamePlace = '' # Record Webcam Name
-        self.integratedDisplaymode = 0 # Record Webcam ID
 
         if key != 0: #Main Webcam開啟狀態
             QMessageBox.about(self.ui, 'Warnning', 'Webcam is being used, system will interrupt the Webcam.')
             if key == 1:
                 self.integratedNamePlace = mainwindow.cam1.nameAndLocation
-                self.integratedDisplaymode = mainwindow.cam1.displayMode
                 mainwindow.close1()
                 key = 1
                 self.TrainWebcam = Camera(0, self.ui.TrainDisplay) #將PC_Webcam顯示在TrainWindow
@@ -283,7 +276,6 @@ class TrainWindow():
         tag1 = False
         remecamnum1 = ''
         remeplace1 = ''
-        rememode1 = ''
 
         if self.ui.lineEdit.text() == '':
             QMessageBox.about(self.ui, 'Error', 'Please input name!')
@@ -297,10 +289,9 @@ class TrainWindow():
                 tag1 = True
                 remecamnum1 = mainwindow.cam1.camnum
                 remeplace1 = mainwindow.cam1.nameAndLocation
-                rememode1 = mainwindow.cam1.displayMode
                 mainwindow.close1()
                 mainwindow.running = False
-                # 釋放視窗、Webcam 設定為閒置狀態並儲存camnum和Webcam_Name、Display_Mode
+                # 釋放視窗、Webcam 設定為閒置狀態並儲存camnum和Webcam_Name
 
             self.recog = cv2.face.LBPHFaceRecognizer_create()
             # Initialize face recognition
@@ -370,7 +361,7 @@ class TrainWindow():
 
             #Restart Webcam(For Test)
             if tag1 == True:
-                mainwindow.start1(remecamnum1, remeplace1, rememode1)
+                mainwindow.start1(remecamnum1, remeplace1)
 
     #定義Button 2
     def closeQuit(self):
@@ -378,7 +369,7 @@ class TrainWindow():
         self.TrainWebcam.cap.release() #關閉訓練用的Webcam 否則會一直在背景運行
         self.ui.close()
         if key == 1 and mainwindow.running == False:
-            mainwindow.start1(0, self.integratedNamePlace, self.integratedDisplaymode)
+            mainwindow.start1(0, self.integratedNamePlace)
         elif key == 2:
             key = 0
 
@@ -435,7 +426,7 @@ class TrainWindow():
 
                     self.ui.TrainDisplay.setPixmap(QPixmap('./icon/close.png')) #讀取icon資料夾下黑畫面圖片 顯示在TrainWindows
                     if key == 1:
-                        mainwindow.start1(0, self.integratedNamePlace, self.integratedDisplaymode)
+                        mainwindow.start1(0, self.integratedNamePlace)
                     elif key == 2:
                         key = 0
                     print("Release key, 關閉Webcam顯示畫面\n", 'key:', key)
@@ -695,7 +686,6 @@ class Camera:
 
     def __init__(self, camnum, QTLabel):
         self.nameAndLocation = 'PC_Webcam' #用於紀錄Webcam_name
-        self.displayMode = 0 #用於紀錄Webcam_name display mode
         self.camnum = camnum
         self.QTLabel = QTLabel
         self.cap = cv2.VideoCapture(self.camnum)
