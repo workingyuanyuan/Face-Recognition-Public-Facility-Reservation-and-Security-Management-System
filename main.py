@@ -16,6 +16,16 @@ faceSamples = []
 idlists = [] #住戶索引值(id)
 userdic = {} #儲存住戶索引值(id)對應住戶姓名
 
+def face_crops(name): #讀取住戶照片並裁切出人臉
+    crops = []
+    for file in os.listdir('data/' + name):
+        img_np = np.array(Image.open('data/' + name + '/' + file).convert('L'))
+        #日後可替換其他模型、權重(https://github.com/mitre/biqt-face/tree/master/config/haarcascades) *需連其他Code一同修改*
+        detector = cv2.CascadeClassifier('haarcascades/haarcascade_frontalface_alt2.xml')
+        for (x, y, w, h) in detector.detectMultiScale(img_np):
+            crops.append(img_np[y:y + h, x:x + w])
+    return crops
+
 def save_config(): #將idlists、totalUser、userdic寫入config
     with open('config/idlists.txt', 'w') as f:
         for i in idlists:
@@ -61,15 +71,9 @@ class MWindow():
             if not os.path.isdir('data/' + userdic[i]): #刪除未完成的住戶：照片已刪除，但設定檔仍有紀錄
                 print('系統通知: %s 的照片資料夾不存在，請在刪除人臉視窗再刪除一次以完成刪除。' % userdic[i])
             else:
-                for ii in os.listdir('data' + '/' + userdic[i]):
-                    img = Image.open('data/' + userdic[i] + '/' + ii).convert('L')
-                    img_np = np.array(img)
-                    #日後可替換其他模型、權重(https://github.com/mitre/biqt-face/tree/master/config/haarcascades) *需連其他Code一同修改*
-                    detectorofInit = cv2.CascadeClassifier('haarcascades/haarcascade_frontalface_alt2.xml')
-                    facesofInit = detectorofInit.detectMultiScale(img_np)
-                    for (x, y, w, h) in facesofInit:
-                        faceSamples.append(img_np[y:y + h, x:x + w])
-                        idlists.append(i) #與faceSamples置於相同迴圈中 確保兩個List長度匹配
+                crops = face_crops(userdic[i])
+                faceSamples.extend(crops)
+                idlists.extend([i] * len(crops)) #與faceSamples長度匹配
         #Face recognition data initialization#
 
         #映射Webcam到Display_Window
@@ -166,15 +170,9 @@ class DelFaceWindow():
         # 排除已刪除人臉後，剩餘所有人臉重訓練一次
         for i in userdic:
             if os.path.isdir('data/' + userdic[i]):
-                for ii in os.listdir('data' + '/' + userdic[i]):
-                    img = Image.open('data/' + userdic[i] + '/' + ii).convert('L')
-                    img_np = np.array(img)
-                    #日後可替換其他模型、權重(https://github.com/mitre/biqt-face/tree/master/config/haarcascades) *需連先前Code一同修改*
-                    detectorofInit = cv2.CascadeClassifier('haarcascades/haarcascade_frontalface_alt2.xml')
-                    facesofInit = detectorofInit.detectMultiScale(img_np)
-                    for (x, y, w, h) in facesofInit:
-                        faceSamples.append(img_np[y:y + h, x:x + w])
-                        idlists.append(i) #與faceSamples置於相同迴圈中 確保兩個List長度匹配
+                crops = face_crops(userdic[i])
+                faceSamples.extend(crops)
+                idlists.extend([i] * len(crops)) #與faceSamples長度匹配
         
         tag1 = False
         remeplace1 = ''
@@ -254,7 +252,6 @@ class TrainWindow():
         global idlists
 
         print('Button 3 was pressed')
-        li = []
         newid = max([*userdic, *idlists], default=0) + 1 #刪除住戶後id可能不連續，不能用totalUser+1；也不可沿用訓練資料中仍有的id
         tag1 = False
         remecamnum1 = ''
@@ -277,22 +274,9 @@ class TrainWindow():
 
             self.recog = cv2.face.LBPHFaceRecognizer_create()
             # Initialize face recognition
-            for i in os.listdir('data/' + self.ui.lineEdit.text()):
-                img = Image.open('data/' + self.ui.lineEdit.text() + '/' + i).convert('L')
-
-                print('Face image path: ' + 'data/' + self.ui.lineEdit.text() + '/' + i)
-                img_np = np.array(img)
-                #日後可替換其他模型、權重(https://github.com/mitre/biqt-face/tree/master/config/haarcascades) *需連先前Code一同修改*
-                detectorOfTrain = cv2.CascadeClassifier('haarcascades/haarcascade_frontalface_alt2.xml')
-                facesofTrain = detectorOfTrain.detectMultiScale(img_np)
-
-                for (x, y, w, h) in facesofTrain:
-                    faceSamples.append(img_np[y:y + h, x:x + w])
-                    # 將拍攝下來的圖片加入到List中
-                    li.append(newid)
-                    #與faceSamples置於相同迴圈中 確保兩個List長度匹配
-
-            idlists = idlists + li
+            crops = face_crops(self.ui.lineEdit.text())
+            faceSamples.extend(crops)
+            idlists = idlists + [newid] * len(crops) #與faceSamples長度匹配
             self.recog.train(faceSamples, np.array(idlists))
             # 先儲存模型，設定檔才不會出現模型中沒有的住戶
             yml = 'model' + '/' + 'model' + '.yml'
