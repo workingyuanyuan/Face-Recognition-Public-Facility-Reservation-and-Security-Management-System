@@ -748,7 +748,6 @@ class Camera:
                                     #資料夾名不能含有:字元 故轉換成-
                                     cv2.imwrite('data' + '/' + 'Unknown' + '/' + str(nowdatetime).replace(':', '-') + '.jpg', img)
                                     #於data/Unknown資料夾下儲存圖片 檔名為拍攝當下時間 用於管理員查看
-                                    continue
 
 
                     frameResize = cv2.cvtColor(frameResize,cv2.COLOR_BGR2RGB)
