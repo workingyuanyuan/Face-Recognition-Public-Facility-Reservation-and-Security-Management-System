@@ -7,7 +7,7 @@ import sqls
 import winsound
 from PySide2.QtWidgets import QApplication, QMessageBox, QTableWidgetItem, QHeaderView, QLabel
 from PySide2.QtUiTools import QUiLoader
-from PySide2.QtGui import QImage, QPixmap, QIcon
+from PySide2.QtGui import QImage, QPixmap
 from PySide2.QtCore import Qt
 
 key = 0 #紀錄Main.ui的Webcam開啟/關閉狀態
@@ -90,8 +90,6 @@ class MWindow():
         if self.running == True:
             QMessageBox.about(self.mui, 'Error', 'The Webcam is in use!')
         else:
-            #self.cam1 = Camera(0, self.mui.display1) #PC_webcam 
-            #threading.Thread(target=self.cam1.display).start()
             self.start1(0, "Meeting Room", 0) #Open Webcam1 Button (PC webcam)
             if self.cam1.cap.isOpened():
                 self.running = True
@@ -100,8 +98,6 @@ class MWindow():
         if self.running == True:
             QMessageBox.about(self.mui, 'Error', 'The Webcam is in use!')
         else:
-            #self.cam1 = Camera(0, self.mui.display1) #PC_webcam 
-            #threading.Thread(target=self.cam1.display).start()
             self.start1(1, "gym", 0) #Open Webcam2 Button (GoPro)
             if self.cam1.cap.isOpened():
                 self.running = True
@@ -292,8 +288,6 @@ class TrainWindow():
         global idlists
 
         print('Button 3 was pressed')
-        # self.face_samples = []
-        # self.lists = []
         li = []
         newid = max([*userdic, *idlists], default=0) + 1 #刪除住戶後id可能不連續，不能用totalUser+1；也不可沿用訓練資料中仍有的id
         tag1 = False
@@ -321,20 +315,13 @@ class TrainWindow():
             self.recog = cv2.face.LBPHFaceRecognizer_create()
             # Initialize face recognition
             for i in os.listdir('data/' + self.ui.lineEdit.text()):
-                # For ubuntu 22 Test
-                # img = cv2.imread('data/' + self.ui.lineEdit.text() + '/' + i)
                 img = Image.open('data/' + self.ui.lineEdit.text() + '/' + i).convert('L')
 
                 print('Face image path: ' + 'data/' + self.ui.lineEdit.text() + '/' + i)
-                # id = int(i.split('.')[0])
-                # self.ids.append(id)
                 img_np = np.array(img)
                 #日後可替換其他模型、權重(https://github.com/mitre/biqt-face/tree/master/config/haarcascades) *需連先前Code一同修改*
                 detectorOfTrain = cv2.CascadeClassifier('haarcascades/haarcascade_frontalface_alt2.xml')
                 facesofTrain = detectorOfTrain.detectMultiScale(img_np)
-
-                # li.append(totalUser+1)
-                # print(li)
 
                 for (x, y, w, h) in facesofTrain:
                     faceSamples.append(img_np[y:y + h, x:x + w])
@@ -696,7 +683,6 @@ class UserListWindow():
     def __init__(self):
         self.ui = QUiLoader().load('UserList.ui')
         self.ui.setFixedSize(self.ui.width(), self.ui.height())
-        #self.ui.tableWidget.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.ui.label.setText("Total User: %d" % totalUser)
 
         x = 0
@@ -704,11 +690,9 @@ class UserListWindow():
             row_count = self.ui.tableWidget.rowCount()  #return current row
             self.ui.tableWidget.insertRow(row_count)  #insert last row data
             self.ui.tableWidget.setItem(x, 0, QTableWidgetItem(str(userdic[i]))) #住戶姓名
-            #self.ui.tableWidget.setItem(x, 0, QTableWidgetItem(QIcon('./icon/close.png', ''))) #方案一 包含文字內容
 
             picture = QLabel("")
             picture.setPixmap(QPixmap('data/' + userdic[i] + '/' + '1.jpg').scaled(256, 128)) #縮小
-            #picture.setPixmap(QPixmap('./data/User1/1.jpg').scaled(64, 32)) #測試用
             self.ui.tableWidget.setCellWidget(x, 1, picture)
             x += 1
         #resized 避免圖片過小
