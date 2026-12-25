@@ -40,14 +40,12 @@ class MWindow():
         config_totalUser = f.read()
         totalUser = int(config_totalUser)
         f.close()
-        print('totaluser:', totalUser, type(totalUser))
 
         if os.path.getsize('config/userdic.txt') > 0:
             f = open('config/userdic.txt')
             config_userdic = f.read()
             userdic = ast.literal_eval(config_userdic)
             f.close()
-            print('userdic:', userdic, type(userdic))
         ### Load & Print system data ###
 
         for i in userdic: #Load face data
@@ -63,7 +61,6 @@ class MWindow():
                     for (x, y, w, h) in facesofInit:
                         faceSamples.append(img_np[y:y + h, x:x + w])
                         idlists.append(i) #與faceSamples置於相同迴圈中 確保兩個List長度匹配
-        print('idlists:', idlists, type(idlists))
         #Face recognition data initialization#
 
         #映射Webcam到Display_Window
@@ -302,15 +299,8 @@ class TrainWindow():
                     # 將拍攝下來的圖片加入到List中
                     li.append(newid)
                     #與faceSamples置於相同迴圈中 確保兩個List長度匹配
-                    print(li)
 
-            print(len(faceSamples))
-            print(type(faceSamples))
-            print(type(faceSamples[0]))
-            print(type(faceSamples[0][0]))
             idlists = idlists + li
-            print(idlists)
-
             # Save idlists
             f = open('config/idlists.txt', 'w')
             for i in idlists:
