@@ -169,14 +169,14 @@ class DelFaceWindow():
         # 刪除MySQL中對應的帳號（最先執行：資料庫出錯時，照片、住戶清單與訓練資料都維持原狀，可再刪除一次）
         sqlofDelface = sqls.Fun()
         sqlofDelface.delFace(faceTodel)
+        # 刪除人臉圖檔（資料夾被占用而失敗時，住戶仍在清單中，可再刪除一次）
+        if os.path.isdir('data'+'/'+faceTodel):
+            shutil.rmtree('data'+'/'+faceTodel)
         # 刪除住戶清單
         for i in list(userdic):
             if userdic[i] == faceTodel:
                 userdic.pop(i)
         totalUser = len(userdic) #刪除後id不會重新編號，可能不連續
-        # 刪除人臉圖檔
-        if os.path.isdir('data'+'/'+faceTodel):
-            shutil.rmtree('data'+'/'+faceTodel)
         # faceSamples、idlists清空
         faceSamples = []
         idlists = []
@@ -212,6 +212,10 @@ class DelFaceWindow():
         else: # 沒有人臉樣本時刪除訓練檔
             shutil.rmtree('model')
             os.mkdir('model')
+        # 先儲存模型再儲存設定檔：模型寫入失敗時，設定檔仍保留該住戶與其id，新住戶不會沿用
+        if len(faceSamples) > 0: #有人臉樣本才儲存模型
+            yml = 'model' + '/' + 'model' + '.yml'
+            self.recog.write(yml)
         # Save住戶ID
         f = open('config/idlists.txt', 'w')
         for i in idlists:
@@ -226,9 +230,6 @@ class DelFaceWindow():
         f = open('config/userdic.txt', 'w')
         f.write(str(userdic))
         f.close()
-        if len(faceSamples) > 0: #有人臉樣本才儲存模型
-            yml = 'model' + '/' + 'model' + '.yml'
-            self.recog.write(yml)
 
         #Restart Webcam
         if tag1 == True:
@@ -357,6 +358,9 @@ class TrainWindow():
             f.close()
 
             self.recog.train(faceSamples, np.array(idlists))
+            # 先儲存模型，設定檔才不會出現模型中沒有的住戶
+            yml = 'model' + '/' + 'model' + '.yml'
+            self.recog.write(yml)
 
             totalUser+=1
             # Save idlists
@@ -373,8 +377,6 @@ class TrainWindow():
             f.write(str(userdic))
             f.close()
             # Save userdic
-            yml = 'model' + '/' + 'model' + '.yml'
-            self.recog.write(yml)
 
             #註冊功能#
             self.sqlofregister = sqls.Fun()
