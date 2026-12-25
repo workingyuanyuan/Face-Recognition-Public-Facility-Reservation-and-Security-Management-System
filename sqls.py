@@ -26,10 +26,6 @@ class Fun:
         print('Reset database and initialize tables')
         sql = "TRUNCATE TABLE log"
         self.cursor.execute(sql)
-        try:
-            self.db.commit()
-        except:
-            self.db.rollback()
 
     #預約比對日誌功能
     def comparison(self):
@@ -43,10 +39,6 @@ class Fun:
         print('Reset database and initialize tables')
         sql = "TRUNCATE TABLE reserve"
         self.cursor.execute(sql)
-        try:
-            self.db.commit()
-        except:
-            self.db.rollback()
 
     def tableWidgetDisplay(self):
         sql = "select * from log order by time desc limit 100"
