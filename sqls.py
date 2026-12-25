@@ -18,8 +18,6 @@ class Fun:
         except Exception as e:
             self.db.rollback()
             print('保存住戶姓名、地點、時間失敗')
-            print(e.args)
-            print(str(e))
             print(repr(e))
 
     def resetDB(self):
@@ -97,8 +95,6 @@ class Fun:
         except Exception as e:
             self.db.rollback()
             print('Registration failed.')
-            print(e.args)
-            print(str(e))
             print(repr(e))
 
     def getAllusername(self):
