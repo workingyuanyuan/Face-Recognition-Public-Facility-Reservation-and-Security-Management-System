@@ -490,8 +490,14 @@ class ResetWindow():
         print('系統通知: Reset operation was not confirmed and reset operation will be cancelled.')
 
 class LogWindow():
+    uiFile = 'Log.ui'
+    table = 'log'
+    timeColumn = 'time'
+    recentRows = 'tableWidgetDisplay'
+    resetTable = 'resetDB'
+
     def __init__(self):
-        self.ui = QUiLoader().load('Log.ui')
+        self.ui = QUiLoader().load(self.uiFile)
         self.ui.setFixedSize(self.ui.width(), self.ui.height())
         self.ui.tableWidget.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.ui.pushButton.clicked.connect(self.inquiryDB)
@@ -517,7 +523,7 @@ class LogWindow():
         for i in allplace:
             self.ui.comboBox.addItem(i[0])
 
-        self.fill(self.sqlofLog.tableWidgetDisplay()) #最近50筆資料
+        self.fill(getattr(self.sqlofLog, self.recentRows)()) #最近50筆資料
 
     def fill(self, results):
         for x, row in enumerate(results):
@@ -527,10 +533,10 @@ class LogWindow():
 
     ###log功能實現###
     def clearDB(self):
-        self.sqlofLog.resetDB() ##Reset database contents
+        getattr(self.sqlofLog, self.resetTable)() ##Reset database contents
         self.ui.tableWidget.setRowCount(0) #Refresh tableWidget operation
     def inquiryDB(self):
-        print('系統通知: log query button has been pressed')
+        print('系統通知: %s query button has been pressed' % self.table)
         peoplename = self.ui.comboBox2.currentText()
         place = self.ui.comboBox.currentText()
         starttime = self.ui.dateTimeEdit1.dateTime().toPython()
@@ -538,101 +544,26 @@ class LogWindow():
 
         if peoplename == 'Everyone':
             if place == 'Everywhere':
-                sql = "select * from log where time between '%s' and '%s'" % (starttime, endtime)
+                sql = "select * from %s where %s between '%s' and '%s'" % (self.table, self.timeColumn, starttime, endtime)
             else:
-                sql = "select * from log where place = '%s' and time between '%s' and '%s'" % (place, starttime, endtime)
+                sql = "select * from %s where place = '%s' and %s between '%s' and '%s'" % (self.table, place, self.timeColumn, starttime, endtime)
         else:
             if place == 'Everywhere':
-                sql = "select * from log where name = '%s' and time between '%s' and '%s'" % (peoplename, starttime, endtime)
+                sql = "select * from %s where name = '%s' and %s between '%s' and '%s'" % (self.table, peoplename, self.timeColumn, starttime, endtime)
             else:
-                sql = "select * from log where name = '%s' and place = '%s' and time between '%s' and '%s'" % (peoplename, place, starttime, endtime)
+                sql = "select * from %s where name = '%s' and place = '%s' and %s between '%s' and '%s'" % (self.table, peoplename, place, self.timeColumn, starttime, endtime)
 
         self.sqlofLog.cursor.execute(sql)
         self.ui.tableWidget.setRowCount(0) #Refresh tableWidget operation
         self.fill(self.sqlofLog.cursor.fetchall())
     ###log功能實現###
 
-class ReserveWindow():
-    def __init__(self):
-        self.ui = QUiLoader().load('Reserve.ui')
-        self.ui.setFixedSize(self.ui.width(), self.ui.height())
-        self.ui.tableWidget.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
-        self.ui.pushButton.clicked.connect(self.inquiryReserveDB)
-        self.ui.pushButton2.clicked.connect(self.clearReserveDB)
-
-        #當下時間
-        nowdatetime = str(datetime.datetime.now()).split('.')[0]
-        nowdatetime = datetime.datetime.strptime(nowdatetime, '%Y-%m-%d %H:%M:%S')
-        print('Datetime: ',nowdatetime,'Type: ',type(nowdatetime))
-        #顯示當下時間
-        self.ui.dateTimeEdit1.setDateTime(nowdatetime)
-        self.ui.dateTimeEdit2.setDateTime(nowdatetime)
-
-        #MySQL funcitons
-        self.sqlofLog = sqls.Fun()
-
-        #從資料庫獲取所有住戶姓名
-        allname = self.sqlofLog.getAllname()  
-        #加入到qt姓名框
-        for i in allname:
-            self.ui.comboBox2.addItem(i[0])
-        #從資料庫獲取所有地點
-        allplace = self.sqlofLog.getAllplace() 
-        #加入到qt地點框
-        for i in allplace:
-            self.ui.comboBox.addItem(i[0])
-
-        results = self.sqlofLog.tableWidgetDisplay2() #最近50筆資料
-        x = 0
-        for i in results:
-            y = 0
-            row_count = self.ui.tableWidget.rowCount()  #return current row
-            self.ui.tableWidget.insertRow(row_count)  #insert last row data
-            for ii in i:
-                self.ui.tableWidget.setItem(x, y, QTableWidgetItem(str(results[x][y])))
-                y += 1
-            x += 1    
-
-    ###reserve功能實現###
-    def clearReserveDB(self):
-        self.sqlofLog.resetReserveDB() ##Reset database contents
-        self.ui.tableWidget.setRowCount(0) #Refresh tableWidget operation
-    def inquiryReserveDB(self):
-        print('系統通知: Reserve query button has been pressed')
-        peoplename = self.ui.comboBox2.currentText()
-        place = self.ui.comboBox.currentText()
-        starttime = self.ui.dateTimeEdit1.dateTime()
-        starttime = starttime.toString("yyyy-MM-dd hh:mm:ss") #String
-        starttime = datetime.datetime.strptime(starttime,'%Y-%m-%d %H:%M:%S') #convert to datatime format
-        endtime = self.ui.dateTimeEdit2.dateTime()
-        endtime = endtime.toString("yyyy-MM-dd hh:mm:ss") #String
-        endtime = datetime.datetime.strptime(endtime,'%Y-%m-%d %H:%M:%S') #convert to datatime format
-
-        if peoplename == 'Everyone':
-            if place == 'Everywhere':
-                sql = "select * from reserve where start between '%s' and '%s'" % (starttime, endtime)
-            else:
-                sql = "select * from reserve where place = '%s' and and start between '%s' and '%s'" % (place, starttime, endtime)
-        else:
-            if place == 'Everywhere':
-                sql = "select * from reserve where name = '%s' and start between '%s' and '%s'" % (peoplename, starttime, endtime)
-            else:
-                sql = "select * from reserve where name = '%s' and place = '%s' and start between '%s' and '%s'" % (peoplename, place, starttime, endtime)
-
-        self.sqlofLog.cursor.execute(sql)
-        results = self.sqlofLog.cursor.fetchall()
-        
-        self.ui.tableWidget.setRowCount(0) #Refresh tableWidget operation
-        x = 0
-        for i in results:
-            y = 0
-            row_count = self.ui.tableWidget.rowCount()  #return current row
-            self.ui.tableWidget.insertRow(row_count)  #insert last row data
-            for ii in i:
-                self.ui.tableWidget.setItem(x, y, QTableWidgetItem(str(results[x][y])))
-                y += 1
-            x += 1
-    ###reserve功能實現###
+class ReserveWindow(LogWindow):
+    uiFile = 'Reserve.ui'
+    table = 'reserve'
+    timeColumn = 'start'
+    recentRows = 'tableWidgetDisplay2'
+    resetTable = 'resetReserveDB'
 
 class UserListWindow():
     def __init__(self):
