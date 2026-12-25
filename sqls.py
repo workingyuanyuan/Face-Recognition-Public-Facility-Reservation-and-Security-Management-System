@@ -102,6 +102,3 @@ class Fun:
         self.cursor.execute(sql)
         results = self.cursor.fetchall()
         return results
-
-    def dbclose(self):
-        self.db.close()
