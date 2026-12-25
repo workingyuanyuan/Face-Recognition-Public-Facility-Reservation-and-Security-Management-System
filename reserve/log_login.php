@@ -1,12 +1,7 @@
 <?php
-// Include config file
-#$conn=require_once "config.php";
 // Define variables and initialize with empty values
 $username=$_POST['username'];
 $password=$_POST['password'];
-#$name=$_POST["name"];
-//增加hash可以提高安全性
-$password_hash=password_hash($password,PASSWORD_DEFAULT);
 // Processing form data when form is submitted
 if($_SERVER["REQUEST_METHOD"] == "POST"){
     $link = mysqli_connect('localhost', 'root', '', 'face');
@@ -18,9 +13,7 @@ if($_SERVER["REQUEST_METHOD"] == "POST"){
         // Store data in session variables
         $_SESSION['loggedin'] = true;
         //這些是之後可以用到的變數
-        #$_SESSION["name"] = $row["name"];
         $_SESSION['username'] = $row['username'];
-        $_SESSION['password'] = $row['password'];
         header("location:reserve.php");
 
     }else{
