@@ -164,6 +164,9 @@ class DelFaceWindow():
         print('將刪除選定的人臉訓練資料')
         faceTodel = self.ui.comboBox.currentText()
         print(faceTodel)
+        # 刪除MySQL中對應的帳號（最先執行：資料庫出錯時，照片、住戶清單與訓練資料都維持原狀，可再刪除一次）
+        sqlofDelface = sqls.Fun()
+        sqlofDelface.delFace(faceTodel)
         # 刪除住戶清單
         for i in list(userdic):
             if userdic[i] == faceTodel:
@@ -172,9 +175,6 @@ class DelFaceWindow():
         # 刪除人臉圖檔
         if os.path.isdir('data'+'/'+faceTodel):
             shutil.rmtree('data'+'/'+faceTodel)
-        # 刪除MySQL中對應的帳號
-        sqlofDelface = sqls.Fun()
-        sqlofDelface.delFace(faceTodel)
         # faceSamples、idlists清空
         faceSamples = []
         idlists = []
@@ -292,7 +292,7 @@ class TrainWindow():
         # self.face_samples = []
         # self.lists = []
         li = []
-        newid = max(userdic, default=0) + 1 #刪除住戶後id可能不連續，不能用totalUser+1
+        newid = max([*userdic, *idlists], default=0) + 1 #刪除住戶後id可能不連續，不能用totalUser+1；也不可沿用訓練資料中仍有的id
         tag1 = False
         remecamnum1 = ''
         remeplace1 = ''
