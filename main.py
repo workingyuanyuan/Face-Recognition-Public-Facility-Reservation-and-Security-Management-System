@@ -324,7 +324,6 @@ class TrainWindow():
             self.recog.write(yml)
 
             totalUser+=1
-            # Save idlists
 
             f = open('config/totalUser.txt', 'w')
             f.write(str(totalUser))
@@ -337,7 +336,6 @@ class TrainWindow():
             f = open('config/userdic.txt', 'w')
             f.write(str(userdic))
             f.close()
-            # Save userdic
 
             #註冊功能#
             self.sqlofregister = sqls.Fun()
