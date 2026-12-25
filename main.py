@@ -498,9 +498,7 @@ class LogWindow():
         self.ui.pushButton2.clicked.connect(self.clearDB)
 
         #當下時間
-        nowdatetime = str(datetime.datetime.now()).split('.')[0]
-        nowdatetime = datetime.datetime.strptime(nowdatetime, '%Y-%m-%d %H:%M:%S')
-        print('Datetime: ',nowdatetime,'Type: ',type(nowdatetime))
+        nowdatetime = datetime.datetime.now().replace(microsecond=0)
         #顯示當下時間
         self.ui.dateTimeEdit1.setDateTime(nowdatetime)
         self.ui.dateTimeEdit2.setDateTime(nowdatetime)
@@ -535,12 +533,8 @@ class LogWindow():
         print('系統通知: log query button has been pressed')
         peoplename = self.ui.comboBox2.currentText()
         place = self.ui.comboBox.currentText()
-        starttime = self.ui.dateTimeEdit1.dateTime()
-        starttime = starttime.toString("yyyy-MM-dd hh:mm:ss") #String
-        starttime = datetime.datetime.strptime(starttime,'%Y-%m-%d %H:%M:%S') #convert to datatime format
-        endtime = self.ui.dateTimeEdit2.dateTime()
-        endtime = endtime.toString("yyyy-MM-dd hh:mm:ss") #String
-        endtime = datetime.datetime.strptime(endtime,'%Y-%m-%d %H:%M:%S') #convert to datatime format
+        starttime = self.ui.dateTimeEdit1.dateTime().toPython()
+        endtime = self.ui.dateTimeEdit2.dateTime().toPython()
 
         if peoplename == 'Everyone':
             if place == 'Everywhere':
@@ -724,8 +718,7 @@ class Camera:
                                     self.mui = QUiLoader().load('Main.ui')
                                     QMessageBox.about(self.mui, 'Warning', '系統檢測到未知人員在%s出沒!' % self.nameAndLocation) #警告視窗
                                     print("系統通知: 檢測到未知人員出沒!")
-                                    nowdatetime = str(datetime.datetime.now()).split('.')[0]
-                                    nowdatetime = datetime.datetime.strptime(nowdatetime, '%Y-%m-%d %H:%M:%S')
+                                    nowdatetime = datetime.datetime.now().replace(microsecond=0)
                                     state = 'Warning'
                                     sqlofDisplay.saveNameTimePic("Unknown", self.nameAndLocation, state, nowdatetime)
                                     WarncountDic = 0 #重置人臉警報進度
@@ -746,8 +739,7 @@ class Camera:
                     for name,count in facecountDic.items():
                         if count >= faceMaxNum:
                             # 如果超過人臉重複的次數上限
-                            nowdatetime = str(datetime.datetime.now()).split('.')[0]
-                            nowdatetime = datetime.datetime.strptime(nowdatetime, '%Y-%m-%d %H:%M:%S')
+                            nowdatetime = datetime.datetime.now().replace(microsecond=0)
 
                             #預約對比系統
                             reserve = sqlofDisplay.comparison()
