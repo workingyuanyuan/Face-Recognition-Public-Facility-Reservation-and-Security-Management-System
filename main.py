@@ -42,13 +42,6 @@ class MWindow():
         f.close()
         print('totaluser:', totalUser, type(totalUser))
 
-        f = open('config/idlists.txt')
-        for line in f.readlines():
-            line = line.strip('\n')
-            idlists.append(int(line))
-        f.close()
-        print('idlists:', idlists, type(idlists))
-
         if os.path.getsize('config/userdic.txt') > 0:
             f = open('config/userdic.txt')
             config_userdic = f.read()
@@ -57,8 +50,10 @@ class MWindow():
             print('userdic:', userdic, type(userdic))
         ### Load & Print system data ###
 
-        for i in range(1, totalUser+1): #Load face data
-            if i in userdic:
+        for i in userdic: #Load face data
+            if not os.path.isdir('data/' + userdic[i]): #刪除未完成的住戶：照片已刪除，但設定檔仍有紀錄
+                print('系統通知: %s 的照片資料夾不存在，請在刪除人臉視窗再刪除一次以完成刪除。' % userdic[i])
+            else:
                 for ii in os.listdir('data' + '/' + userdic[i]):
                     img = Image.open('data/' + userdic[i] + '/' + ii).convert('L')
                     img_np = np.array(img)
@@ -67,6 +62,8 @@ class MWindow():
                     facesofInit = detectorofInit.detectMultiScale(img_np)
                     for (x, y, w, h) in facesofInit:
                         faceSamples.append(img_np[y:y + h, x:x + w])
+                        idlists.append(i) #與faceSamples置於相同迴圈中 確保兩個List長度匹配
+        print('idlists:', idlists, type(idlists))
         #Face recognition data initialization#
 
         #映射Webcam到Display_Window
@@ -156,9 +153,8 @@ class DelFaceWindow():
         self.ui = QUiLoader().load('DelFace.ui')
         self.ui.buttonBox.accepted.connect(self.ok)
         self.ui.buttonBox.rejected.connect(self.cancel)
-        for i in range(1, totalUser+1): #列出所有住戶姓名
-            if i in userdic:
-                self.ui.comboBox.addItem(userdic[i])
+        for i in userdic: #列出所有住戶姓名
+            self.ui.comboBox.addItem(userdic[i])
 
     def ok(self):
         global totalUser
@@ -168,25 +164,25 @@ class DelFaceWindow():
         print('將刪除選定的人臉訓練資料')
         faceTodel = self.ui.comboBox.currentText()
         print(faceTodel)
-        # 刪除住戶清單
-        for i in range(1, totalUser+1):
-            if i in userdic.copy():
-                if userdic[i] == faceTodel:
-                    userdic.pop(i)
-                    while i in idlists:
-                        idlists.remove(i)
-                        # 刪除ID清單
-        totalUser-=1 #總住戶-1
-        # 刪除人臉圖檔
-        shutil.rmtree('data'+'/'+faceTodel)
-        # 刪除MySQL中對應的帳號
+        if faceTodel == '': #沒有住戶可刪除，否則會刪掉整個data資料夾
+            return
+        # 刪除MySQL中對應的帳號（最先執行：資料庫出錯時，照片、住戶清單與訓練資料都維持原狀，可再刪除一次）
         sqlofDelface = sqls.Fun()
         sqlofDelface.delFace(faceTodel)
-        # faceSamples清空
+        # 刪除人臉圖檔（資料夾被占用而失敗時，住戶仍在清單中，可再刪除一次）
+        if os.path.isdir('data'+'/'+faceTodel):
+            shutil.rmtree('data'+'/'+faceTodel)
+        # 刪除住戶清單
+        for i in list(userdic):
+            if userdic[i] == faceTodel:
+                userdic.pop(i)
+        totalUser = len(userdic) #刪除後id不會重新編號，可能不連續
+        # faceSamples、idlists清空
         faceSamples = []
+        idlists = []
         # 排除已刪除人臉後，剩餘所有人臉重訓練一次
-        for i in range(1, totalUser+1):
-            if i in userdic:
+        for i in userdic:
+            if os.path.isdir('data/' + userdic[i]):
                 for ii in os.listdir('data' + '/' + userdic[i]):
                     img = Image.open('data/' + userdic[i] + '/' + ii).convert('L')
                     img_np = np.array(img)
@@ -195,6 +191,7 @@ class DelFaceWindow():
                     facesofInit = detectorofInit.detectMultiScale(img_np)
                     for (x, y, w, h) in facesofInit:
                         faceSamples.append(img_np[y:y + h, x:x + w])
+                        idlists.append(i) #與faceSamples置於相同迴圈中 確保兩個List長度匹配
         
         tag1 = False
         remeplace1 = ''
@@ -210,11 +207,15 @@ class DelFaceWindow():
 
         self.recog = cv2.face.LBPHFaceRecognizer_create()
         # Initialize face recognition
-        if totalUser > 0: # 避免 "You'll need more than one sample to learn a model." 問題
+        if len(faceSamples) > 0: # 避免 "You'll need more than one sample to learn a model." 問題
             self.recog.train(faceSamples, np.array(idlists))
-        else: # 沒有住戶時刪除訓練檔
+        else: # 沒有人臉樣本時刪除訓練檔
             shutil.rmtree('model')
             os.mkdir('model')
+        # 先儲存模型再儲存設定檔：模型寫入失敗時，設定檔仍保留該住戶與其id，新住戶不會沿用
+        if len(faceSamples) > 0: #有人臉樣本才儲存模型
+            yml = 'model' + '/' + 'model' + '.yml'
+            self.recog.write(yml)
         # Save住戶ID
         f = open('config/idlists.txt', 'w')
         for i in idlists:
@@ -229,9 +230,6 @@ class DelFaceWindow():
         f = open('config/userdic.txt', 'w')
         f.write(str(userdic))
         f.close()
-        if totalUser > 0: #住戶大於0才訓練
-            yml = 'model' + '/' + 'model' + '.yml'
-            self.recog.write(yml)
 
         #Restart Webcam
         if tag1 == True:
@@ -297,6 +295,7 @@ class TrainWindow():
         # self.face_samples = []
         # self.lists = []
         li = []
+        newid = max([*userdic, *idlists], default=0) + 1 #刪除住戶後id可能不連續，不能用totalUser+1；也不可沿用訓練資料中仍有的id
         tag1 = False
         remecamnum1 = ''
         remeplace1 = ''
@@ -340,7 +339,7 @@ class TrainWindow():
                 for (x, y, w, h) in facesofTrain:
                     faceSamples.append(img_np[y:y + h, x:x + w])
                     # 將拍攝下來的圖片加入到List中
-                    li.append(totalUser + 1)
+                    li.append(newid)
                     #與faceSamples置於相同迴圈中 確保兩個List長度匹配
                     print(li)
 
@@ -359,6 +358,9 @@ class TrainWindow():
             f.close()
 
             self.recog.train(faceSamples, np.array(idlists))
+            # 先儲存模型，設定檔才不會出現模型中沒有的住戶
+            yml = 'model' + '/' + 'model' + '.yml'
+            self.recog.write(yml)
 
             totalUser+=1
             # Save idlists
@@ -367,7 +369,7 @@ class TrainWindow():
             f.write(str(totalUser))
             f.close()
 
-            userdic[totalUser] = self.ui.lineEdit.text()
+            userdic[newid] = self.ui.lineEdit.text()
             # Lable 對應 住戶姓名
 
             # Save userdic
@@ -375,8 +377,6 @@ class TrainWindow():
             f.write(str(userdic))
             f.close()
             # Save userdic
-            yml = 'model' + '/' + 'model' + '.yml'
-            self.recog.write(yml)
 
             #註冊功能#
             self.sqlofregister = sqls.Fun()
@@ -700,7 +700,7 @@ class UserListWindow():
         self.ui.label.setText("Total User: %d" % totalUser)
 
         x = 0
-        for i in range(1, totalUser+1):
+        for i in userdic:
             row_count = self.ui.tableWidget.rowCount()  #return current row
             self.ui.tableWidget.insertRow(row_count)  #insert last row data
             self.ui.tableWidget.setItem(x, 0, QTableWidgetItem(str(userdic[i]))) #住戶姓名
