@@ -519,16 +519,13 @@ class LogWindow():
         for i in allplace:
             self.ui.comboBox.addItem(i[0])
 
-        results = self.sqlofLog.tableWidgetDisplay() #最近50筆資料
-        x = 0
-        for i in results:
-            y = 0
-            row_count = self.ui.tableWidget.rowCount()  #return current row
-            self.ui.tableWidget.insertRow(row_count)  #insert last row data
-            for ii in i:
-                self.ui.tableWidget.setItem(x, y, QTableWidgetItem(str(results[x][y])))
-                y += 1
-            x += 1
+        self.fill(self.sqlofLog.tableWidgetDisplay()) #最近50筆資料
+
+    def fill(self, results):
+        for x, row in enumerate(results):
+            self.ui.tableWidget.insertRow(x)
+            for y, value in enumerate(row):
+                self.ui.tableWidget.setItem(x, y, QTableWidgetItem(str(value)))
 
     ###log功能實現###
     def clearDB(self):
@@ -557,18 +554,8 @@ class LogWindow():
                 sql = "select * from log where name = '%s' and place = '%s' and time between '%s' and '%s'" % (peoplename, place, starttime, endtime)
 
         self.sqlofLog.cursor.execute(sql)
-        results = self.sqlofLog.cursor.fetchall()
-        
         self.ui.tableWidget.setRowCount(0) #Refresh tableWidget operation
-        x = 0
-        for i in results:
-            y = 0
-            row_count = self.ui.tableWidget.rowCount()  #return current row
-            self.ui.tableWidget.insertRow(row_count)  #insert last row data
-            for ii in i:
-                self.ui.tableWidget.setItem(x, y, QTableWidgetItem(str(results[x][y])))
-                y += 1
-            x += 1
+        self.fill(self.sqlofLog.cursor.fetchall())
     ###log功能實現###
 
 class ReserveWindow():
