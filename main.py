@@ -87,20 +87,10 @@ class MWindow():
         self.userlistwin.ui.show() #inquiry userlist
 
     def start(self): #Open Webcam1 Button
-        if self.running == True:
-            QMessageBox.about(self.mui, 'Error', 'The Webcam is in use!')
-        else:
-            self.start1(0, "Meeting Room", 0) #Open Webcam1 Button (PC webcam)
-            if self.cam1.cap.isOpened():
-                self.running = True
+        self.start1(0, "Meeting Room", 0) #Open Webcam1 Button (PC webcam)
 
     def start2(self): #Open Webcam2 Button
-        if self.running == True:
-            QMessageBox.about(self.mui, 'Error', 'The Webcam is in use!')
-        else:
-            self.start1(1, "gym", 0) #Open Webcam2 Button (GoPro)
-            if self.cam1.cap.isOpened():
-                self.running = True
+        self.start1(1, "gym", 0) #Open Webcam2 Button (GoPro)
 
     def start1(self, camnum, cameraNamePlace, displaymode): #系統初始化、訓練介面的Webcam開啟功能
         global key
