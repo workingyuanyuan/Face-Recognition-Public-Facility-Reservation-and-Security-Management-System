@@ -127,7 +127,6 @@ class DelFaceWindow():
         #載入qt介面
         self.ui = QUiLoader().load('DelFace.ui')
         self.ui.buttonBox.accepted.connect(self.ok)
-        self.ui.buttonBox.rejected.connect(self.cancel)
         for i in userdic: #列出所有住戶姓名
             self.ui.comboBox.addItem(userdic[i])
 
@@ -206,9 +205,6 @@ class DelFaceWindow():
         #Restart Webcam
         if tag1 == True:
             mainwindow.start1(remecamnum1, remeplace1)
-
-    def cancel(self):
-        print('Push the cancel button')
 
 
 class TrainWindow():
@@ -437,7 +433,6 @@ class ResetWindow():
         self.ui = QUiLoader().load('Reset.ui')
         self.ui.setFixedSize(self.ui.width(), self.ui.height())
         self.ui.buttonBox.accepted.connect(self.yes) #接受
-        self.ui.buttonBox.rejected.connect(self.no) #拒絕
 
     def yes(self):
         global totalUser
@@ -473,9 +468,6 @@ class ResetWindow():
         #reset SQL login table
         sqlofLogin = sqls.Fun()
         sqlofLogin.resetFaceDB()
-
-    def no(self):
-        print('系統通知: Reset operation was not confirmed and reset operation will be cancelled.')
 
 class LogWindow():
     uiFile = 'Log.ui'
