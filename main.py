@@ -183,7 +183,6 @@ class DelFaceWindow():
             remecamnum1 = mainwindow.cam1.camnum
             remeplace1 = mainwindow.cam1.nameAndLocation
             mainwindow.close1()
-            mainwindow.running = False
             # 釋放視窗、Webcam 設定為閒置狀態並儲存camnum和Webcam_Name
 
         self.recog = cv2.face.LBPHFaceRecognizer_create()
@@ -290,7 +289,6 @@ class TrainWindow():
                 remecamnum1 = mainwindow.cam1.camnum
                 remeplace1 = mainwindow.cam1.nameAndLocation
                 mainwindow.close1()
-                mainwindow.running = False
                 # 釋放視窗、Webcam 設定為閒置狀態並儲存camnum和Webcam_Name
 
             self.recog = cv2.face.LBPHFaceRecognizer_create()
