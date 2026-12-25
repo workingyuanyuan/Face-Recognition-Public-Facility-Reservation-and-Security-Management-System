@@ -55,7 +55,7 @@ The repository ships with no trained model and no face data. `model/` and `data/
 |-- model/                  # LBPH face model, created by training (not committed)
 |-- data/                   # Captured face images and unknown snapshots
 |-- config/                 # Face ID and user mapping files
-|-- icon/                   # UI icons and alert audio
+|-- icon/                   # UI icons
 `-- reserve/                # PHP reservation and login pages
 ```
 
