@@ -16,6 +16,15 @@ faceSamples = []
 idlists = [] #住戶索引值(id)
 userdic = {} #儲存住戶索引值(id)對應住戶姓名
 
+def save_config(): #將idlists、totalUser、userdic寫入config
+    with open('config/idlists.txt', 'w') as f:
+        for i in idlists:
+            f.write(str(i) + '\n')
+    with open('config/totalUser.txt', 'w') as f:
+        f.write(str(totalUser))
+    with open('config/userdic.txt', 'w') as f:
+        f.write(str(userdic))
+
 class MWindow():
 
     def __init__(self): #讀取系統主介面 並定義各按鈕功能
@@ -187,20 +196,7 @@ class DelFaceWindow():
         if len(faceSamples) > 0: #有人臉樣本才儲存模型
             yml = 'model' + '/' + 'model' + '.yml'
             self.recog.write(yml)
-        # Save住戶ID
-        f = open('config/idlists.txt', 'w')
-        for i in idlists:
-            f.write(str(i))
-            f.write('\n')
-        f.close()
-        
-        f = open('config/totalUser.txt', 'w')
-        f.write(str(totalUser))
-        f.close()
-        
-        f = open('config/userdic.txt', 'w')
-        f.write(str(userdic))
-        f.close()
+        save_config()
 
         #Restart Webcam
         if tag1 == True:
@@ -297,31 +293,16 @@ class TrainWindow():
                     #與faceSamples置於相同迴圈中 確保兩個List長度匹配
 
             idlists = idlists + li
-            # Save idlists
-            f = open('config/idlists.txt', 'w')
-            for i in idlists:
-                f.write(str(i))
-                f.write('\n')
-            f.close()
-
             self.recog.train(faceSamples, np.array(idlists))
             # 先儲存模型，設定檔才不會出現模型中沒有的住戶
             yml = 'model' + '/' + 'model' + '.yml'
             self.recog.write(yml)
 
             totalUser+=1
-
-            f = open('config/totalUser.txt', 'w')
-            f.write(str(totalUser))
-            f.close()
-
             userdic[newid] = self.ui.lineEdit.text()
             # Lable 對應 住戶姓名
 
-            # Save userdic
-            f = open('config/userdic.txt', 'w')
-            f.write(str(userdic))
-            f.close()
+            save_config()
 
             #註冊功能#
             self.sqlofregister = sqls.Fun()
@@ -453,17 +434,7 @@ class ResetWindow():
         print('totalUser:', totalUser)
 
         #reset all config
-        f = open('config/idlists.txt', 'w')
-        f.write('')
-        f.close()
-
-        f = open('config/totalUser.txt', 'w')
-        f.write('0')
-        f.close()
-
-        f = open('config/userdic.txt', 'w')
-        f.write('')
-        f.close()
+        save_config()
 
         #reset SQL login table
         sqlofLogin = sqls.Fun()
