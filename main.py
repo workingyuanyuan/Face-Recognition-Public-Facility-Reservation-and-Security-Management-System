@@ -164,6 +164,8 @@ class DelFaceWindow():
         print('將刪除選定的人臉訓練資料')
         faceTodel = self.ui.comboBox.currentText()
         print(faceTodel)
+        if faceTodel == '': #沒有住戶可刪除，否則會刪掉整個data資料夾
+            return
         # 刪除MySQL中對應的帳號（最先執行：資料庫出錯時，照片、住戶清單與訓練資料都維持原狀，可再刪除一次）
         sqlofDelface = sqls.Fun()
         sqlofDelface.delFace(faceTodel)
