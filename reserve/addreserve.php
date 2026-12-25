@@ -1,9 +1,5 @@
-<html>
-<body>
-<div class="main">
 <?php 
 	session_start();
-	#$name=$_SESSION["name"];
 	$username=$_SESSION['username'];
 	$host='localhost';
 	$dbuser='root';
@@ -58,13 +54,3 @@
 			exit();
 		}
 }
-
-mysqli_close($link);
-
-?>
-
-
-</div>
-</body>
-</html>
-
